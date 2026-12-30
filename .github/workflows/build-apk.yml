@@ -41,4 +41,25 @@ jobs:
           sudo apt-get install -y imagemagick
           cd app/android/app
           M=src/main/AndroidManifest.xml
-          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.R
+          A=android.permission
+          sed -i "/<\/manifest>/i <uses-permission android:name=\"$A.RECORD_AUDIO\"/>" $M
+          sed -i "/<\/manifest>/i <uses-permission android:name=\"$A.MODIFY_AUDIO_SETTINGS\"/>" $M
+          rm -rf src/main/res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert ../../www/icon.png -resize ${d#*:}x${d#*:} src/main/res/mipmap-${d%:*}/$n.png
+            done
+          done
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"04\"/" build.gradle
+
+      - name: Build APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/KiranaNutsBolts.apk"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: KiranaNutsBolts-APK
+          path: KiranaNutsBolts.apk
